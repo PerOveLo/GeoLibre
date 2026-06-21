@@ -2166,3 +2166,8 @@ html.dark .maplibregl-popup-anchor-right:has(.vector-control-popup) .maplibregl-
   margin-top: 8px;
   color: hsl(var(--muted-foreground, 215 16% 47%));
 }
+.geolibre-tileset-server-panel .gts-hint {
+  margin: 3px 0 2px;
+  font-size: 11px;
+  color: hsl(var(--muted-foreground, 215 16% 47%));
+}

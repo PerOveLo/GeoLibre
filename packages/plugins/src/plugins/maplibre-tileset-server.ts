@@ -53,6 +53,11 @@ let deckGL: GeoLibreDeckGL | null = null;
 let appRef: GeoLibreAppAPI | null = null;
 /** Tileset URL -> stable deck layer id, for the tilesets currently shown. */
 const activeTilesets = new Map<string, string>();
+/** Tileset URL -> the view to fly to (filled when the tileset's root loads). */
+const tilesetCenters = new Map<
+  string,
+  { center: [number, number]; zoom: number }
+>();
 let layerSeq = 0;
 const overlayListeners = new Set<() => void>();
 
@@ -88,14 +93,17 @@ function renderOverlay(): void {
           data: url,
           pickable: false,
           onTilesetLoad: (tileset) => {
-            const center = tileset.cartographicCenter;
-            const map = appRef?.getMap?.();
-            if (center && map) {
-              map.flyTo({
-                center: [center[0], center[1]],
+            const c = tileset.cartographicCenter;
+            if (c) {
+              const view = {
+                center: [c[0], c[1]] as [number, number],
                 zoom: typeof tileset.zoom === "number" ? tileset.zoom : 16,
-              });
+              };
+              tilesetCenters.set(url, view);
+              // Auto-frame the tileset the first time it streams in.
+              appRef?.getMap?.()?.flyTo(view);
             }
+            notifyOverlayChange();
           },
         }) as unknown as Layer,
       );
@@ -126,8 +134,20 @@ function hideTileset(url: string): void {
   }
 }
 
+/** Fly to a tileset's stored center. Returns false if it hasn't loaded yet. */
+function zoomToTileset(app: GeoLibreAppAPI, url: string): boolean {
+  const view = tilesetCenters.get(url);
+  const map = app.getMap?.();
+  if (view && map) {
+    map.flyTo(view);
+    return true;
+  }
+  return false;
+}
+
 function teardownOverlay(app: GeoLibreAppAPI): void {
   activeTilesets.clear();
+  tilesetCenters.clear();
   overlay?.setProps({ layers: [] });
   if (overlay && overlayMounted) {
     try {
@@ -246,20 +266,20 @@ class TilesetServerControl implements IControl {
   private panelHtml(): string {
     return `
       <div class="gts-head">3D Tileset Server</div>
-      <label class="gts-label">Server address</label>
+      <label class="gts-label">1. Server (host:port only)</label>
       <div class="gts-row">
-        <input class="gts-server" type="text" spellcheck="false" />
+        <input class="gts-server" type="text" spellcheck="false" placeholder="http://127.0.0.1:8088" />
         <button class="gts-open" type="button" title="Open the server's web control panel">Open</button>
+        <button class="gts-refresh" type="button" title="Re-check the connection">Refresh</button>
       </div>
-      <label class="gts-label">Serve a folder on the server's PC</label>
+      <div class="gts-hint">Not the tileset URL — just the address, e.g. http://127.0.0.1:8088</div>
+      <label class="gts-label">2. Folder to serve (path on the server's PC)</label>
       <div class="gts-row">
-        <input class="gts-path" type="text" placeholder="e.g. H:\\scan-3dtiles" spellcheck="false" />
+        <input class="gts-path" type="text" placeholder="e.g. X:\\2023\\08 Hus\\Huset\\3dtiles\\3dtiles-result" spellcheck="false" />
         <button class="gts-serve" type="button">Serve</button>
       </div>
-      <div class="gts-row gts-row-end">
-        <button class="gts-refresh" type="button">Refresh</button>
-      </div>
       <div class="gts-status" role="status"></div>
+      <label class="gts-label">3. Tilesets</label>
       <div class="gts-list"></div>
     `;
   }
@@ -273,7 +293,15 @@ class TilesetServerControl implements IControl {
 
   private readServer(): string {
     const input = this.panel?.querySelector(".gts-server") as HTMLInputElement;
-    const value = input?.value.trim() || DEFAULT_SERVER_URL;
+    let value = input?.value.trim() || DEFAULT_SERVER_URL;
+    // Be forgiving: if a full tileset URL was pasted here (a common mistake),
+    // keep only the origin (http://host:port) so /api/* calls resolve.
+    try {
+      value = new URL(value).origin;
+    } catch {
+      value = DEFAULT_SERVER_URL;
+    }
+    if (input) input.value = value;
     setServerBaseUrl(value);
     return value;
   }
@@ -368,6 +396,27 @@ class TilesetServerControl implements IControl {
             }
           };
           actions.appendChild(addBtn);
+
+          const zoomBtn = document.createElement("button");
+          zoomBtn.type = "button";
+          zoomBtn.textContent = "Zoom to";
+          zoomBtn.title = "Fly the camera to this tileset";
+          zoomBtn.onclick = () => {
+            if (!activeTilesets.has(t.localhost)) {
+              // Not on the map yet: add it; it auto-frames when it loads.
+              this.setStatus("Loading tileset onto the map…");
+              showTileset(this.app, t.localhost)
+                .then(() => this.setStatus("Added — framing when it loads…"))
+                .catch((e) => this.setStatus(String(e?.message || e), true));
+              return;
+            }
+            if (zoomToTileset(this.app, t.localhost)) {
+              this.setStatus("Zoomed to tileset.");
+            } else {
+              this.setStatus("Still loading — it will frame when ready.");
+            }
+          };
+          actions.appendChild(zoomBtn);
 
           const lanBtn = document.createElement("button");
           lanBtn.type = "button";
