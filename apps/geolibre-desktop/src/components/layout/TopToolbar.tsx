@@ -171,6 +171,7 @@ import { KeyboardShortcutsDialog } from "../command/KeyboardShortcutsDialog";
 import { useGlobalShortcuts } from "../../hooks/useGlobalShortcuts";
 import type { Command } from "../../lib/commands";
 import { AddDataDialog, type AddDataKind } from "./AddDataDialog";
+import { NorwegianDataDialog } from "./NorwegianDataDialog";
 import { AddNetcdfDialog } from "./AddNetcdfDialog";
 import { AboutDialog } from "./AboutDialog";
 import { NewProjectDialog } from "./NewProjectDialog";
@@ -400,6 +401,7 @@ export function TopToolbar({
     ),
   );
   const [addDataKind, setAddDataKind] = useState<AddDataKind | null>(null);
+  const [norwegianDataOpen, setNorwegianDataOpen] = useState(false);
   const [netcdfDialogOpen, setNetcdfDialogOpen] = useState(false);
   const [newProjectDialogOpen, setNewProjectDialogOpen] = useState(false);
   const [projectUrlDialogOpen, setProjectUrlDialogOpen] = useState(false);
@@ -1537,6 +1539,10 @@ export function TopToolbar({
         <DropdownMenuContent align="start" className="w-64">
           <DropdownMenuLabel>{t("toolbar.menu.addData")}</DropdownMenuLabel>
           <DropdownMenuSeparator />
+          <DropdownMenuItem onSelect={() => setNorwegianDataOpen(true)}>
+            {t("norwegianData.menuItem")}
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
           <DropdownMenuLabel className="text-xs text-muted-foreground">
             {t("toolbar.item.sectionFiles")}
           </DropdownMenuLabel>
@@ -2169,6 +2175,11 @@ export function TopToolbar({
         onOpenChange={(open: boolean) => {
           if (!open) setAddDataKind(null);
         }}
+      />
+      <NorwegianDataDialog
+        open={norwegianDataOpen}
+        mapControllerRef={mapControllerRef}
+        onOpenChange={setNorwegianDataOpen}
       />
       <AddNetcdfDialog
         open={netcdfDialogOpen}

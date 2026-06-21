@@ -89,6 +89,16 @@
       "format": "Project format"
     }
   },
+  "norwegianData": {
+    "menuItem": "Norwegian Data (Norge)…",
+    "title": "Norwegian Data",
+    "description": "Curated open data from Norwegian national providers. Pick a demo city, then add a layer with one click — every source covers all of Norway.",
+    "zoomTo": "Zoom to:",
+    "add": "Add",
+    "adding": "Adding…",
+    "added": "Added",
+    "addError": "Could not add this layer."
+  },
   "toolbar": {
     "menu": {
       "project": "Project",

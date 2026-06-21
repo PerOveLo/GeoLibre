@@ -1,0 +1,16 @@
+{
+  "name": "geolibre-tileset-server",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Standalone LAN server for 3D Tiles / Gaussian-splat exports (LCC Studio, Cesium for Unreal, GeoLibre).",
+  "type": "module",
+  "bin": {
+    "tileset-server": "server.mjs"
+  },
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

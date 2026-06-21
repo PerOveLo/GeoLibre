@@ -125,6 +125,10 @@ export {
   maplibreDeckGlVizPlugin,
 } from "./plugins/maplibre-deckgl-viz";
 export { restoreDeckViz } from "./plugins/deckgl-viz/overlay";
+export {
+  maplibreTilesetServerPlugin,
+  TILESET_SERVER_PLUGIN_ID,
+} from "./plugins/maplibre-tileset-server";
 export { ensureMercatorProjection } from "./plugins/map-projection-utils";
 export {
   DECK_VIZ_CATEGORY_LABELS,
