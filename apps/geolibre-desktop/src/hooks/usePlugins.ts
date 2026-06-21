@@ -21,6 +21,7 @@ import {
   maplibreOvertureMapsPlugin,
   maplibreStreetViewPlugin,
   maplibreSwipePlugin,
+  maplibreTilesetServerPlugin,
   maplibreTimeSliderPlugin,
   PluginManager,
 } from "@geolibre/plugins";
@@ -95,6 +96,7 @@ manager.registerAll([
   maplibreDirectionsPlugin,
   maplibreDeckGlVizPlugin,
   maplibreComponentsPlugin,
+  maplibreTilesetServerPlugin,
 ]);
 
 function createExternalNativeStoreLayer(
