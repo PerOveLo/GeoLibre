@@ -38,6 +38,7 @@ interface MountEntry {
   name: string;
   kind: string;
   tilesets: TilesetEntry[];
+  assets: TilesetEntry[];
 }
 interface ServerState {
   port: number;
@@ -430,6 +431,40 @@ class TilesetServerControl implements IControl {
           actions.appendChild(lanBtn);
         }
         this.listEl.appendChild(row);
+      }
+      // Standalone files (.ply / splat / point cloud): no map rendering here,
+      // just copyable URLs. For a splat .ply, paste the localhost URL into
+      // Add Data → Gaussian splats.
+      for (const a of mount.assets ?? []) {
+        const fileRow = document.createElement("div");
+        fileRow.className = "gts-item";
+        fileRow.innerHTML = `
+          <div class="gts-item-name">${escapeHtml(a.rel)} <small>· file</small></div>
+          <div class="gts-item-actions"></div>`;
+        const fileActions = fileRow.querySelector(
+          ".gts-item-actions",
+        ) as HTMLElement;
+        const fileLan = a.lan[0] || a.localhost;
+        const copyLocal = document.createElement("button");
+        copyLocal.type = "button";
+        copyLocal.className = "gts-primary";
+        copyLocal.textContent = "Copy localhost URL";
+        copyLocal.title = a.localhost;
+        copyLocal.onclick = () => {
+          void navigator.clipboard.writeText(a.localhost);
+          this.setStatus(`Copied: ${a.localhost}`);
+        };
+        fileActions.appendChild(copyLocal);
+        const copyLan = document.createElement("button");
+        copyLan.type = "button";
+        copyLan.textContent = "Copy LAN URL";
+        copyLan.title = fileLan;
+        copyLan.onclick = () => {
+          void navigator.clipboard.writeText(fileLan);
+          this.setStatus(`Copied: ${fileLan}`);
+        };
+        fileActions.appendChild(copyLan);
+        this.listEl.appendChild(fileRow);
       }
     }
   }

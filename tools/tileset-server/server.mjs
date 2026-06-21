@@ -93,7 +93,7 @@ async function loadMounts() {
     for (const m of raw) {
       try {
         await fs.access(m.dir);
-        m.tilesets = await findTilesets(m.dir);
+        Object.assign(m, await scanMount(m.dir));
         mounts.set(m.id, m);
       } catch {
         // Drop mounts whose folder no longer exists.
@@ -132,6 +132,49 @@ async function findTilesets(dir, depth = 3, base = dir) {
     }
   }
   return found.sort((a, b) => a.split("/").length - b.split("/").length);
+}
+
+// Single-file viewable assets (splats / point clouds) — listed so a bare .ply
+// gets a copyable localhost URL even without a tileset.json.
+const VIEWABLE_ASSET_EXT = new Set([
+  ".ply",
+  ".splat",
+  ".ksplat",
+  ".spz",
+  ".sog",
+  ".las",
+  ".laz",
+  ".glb",
+]);
+const MAX_ASSETS = 60;
+
+async function findAssets(dir, depth = 2, base = dir, acc = []) {
+  if (acc.length >= MAX_ASSETS) return acc;
+  let entries;
+  try {
+    entries = await fs.readdir(dir, { withFileTypes: true });
+  } catch {
+    return acc;
+  }
+  for (const e of entries) {
+    if (acc.length >= MAX_ASSETS) break;
+    const full = path.join(dir, e.name);
+    const lower = e.name.toLowerCase();
+    if (e.isFile()) {
+      const ext = lower.endsWith(".copc.laz") ? ".laz" : path.extname(lower);
+      if (VIEWABLE_ASSET_EXT.has(ext)) {
+        acc.push(path.relative(base, full).split(path.sep).join("/"));
+      }
+    } else if (e.isDirectory() && depth > 0 && !e.name.startsWith(".")) {
+      await findAssets(full, depth - 1, base, acc);
+    }
+  }
+  return acc;
+}
+
+/** Scan a folder for both tilesets and standalone viewable files. */
+async function scanMount(dir) {
+  return { tilesets: await findTilesets(dir), assets: await findAssets(dir) };
 }
 
 // --- helpers ---------------------------------------------------------------
@@ -178,17 +221,22 @@ function safeJoin(rootDir, relPath) {
   return resolved;
 }
 
+// Build localhost + LAN URLs for a list of relative paths within a mount.
+function urlsForRels(mount, rels) {
+  return rels.map((rel) => {
+    const route = `/t/${mount.id}/${rel}`;
+    return {
+      rel,
+      localhost: `http://localhost:${PORT}${route}`,
+      lan: lanHosts().map((h) => `http://${h}:${PORT}${route}`),
+    };
+  });
+}
+
 function tilesetUrlsFor(mount) {
-  // One entry per discovered tileset.json, each with localhost + LAN variants.
-  return (mount.tilesets.length ? mount.tilesets : ["tileset.json"]).map(
-    (rel) => {
-      const route = `/t/${mount.id}/${rel}`;
-      return {
-        rel,
-        localhost: `http://localhost:${PORT}${route}`,
-        lan: lanHosts().map((h) => `http://${h}:${PORT}${route}`),
-      };
-    },
+  return urlsForRels(
+    mount,
+    mount.tilesets.length ? mount.tilesets : ["tileset.json"],
   );
 }
 
@@ -199,6 +247,7 @@ function mountSummary() {
     dir: m.dir,
     kind: m.kind,
     tilesets: tilesetUrlsFor(m),
+    assets: urlsForRels(m, m.assets ?? []),
   }));
 }
 
@@ -292,17 +341,22 @@ async function handle(req, res) {
         sendJson(res, 400, { error: `Not a folder: ${dir}` });
         return;
       }
-      const tilesets = await findTilesets(dir);
+      const scan = await scanMount(dir);
       const id = crypto.randomBytes(4).toString("hex");
       mounts.set(id, {
         id,
         name: name?.trim() || path.basename(dir) || id,
         dir,
         kind: "local",
-        tilesets,
+        ...scan,
       });
       await saveMounts();
-      sendJson(res, 200, { ok: true, id, tilesetCount: tilesets.length });
+      sendJson(res, 200, {
+        ok: true,
+        id,
+        tilesetCount: scan.tilesets.length,
+        assetCount: scan.assets.length,
+      });
     } catch (err) {
       sendJson(res, 400, { error: String(err?.message || err) });
     }
@@ -377,7 +431,7 @@ async function handle(req, res) {
         sendJson(res, 404, { error: "Unknown upload session" });
         return;
       }
-      m.tilesets = await findTilesets(m.dir);
+      Object.assign(m, await scanMount(m.dir));
       await saveMounts();
       sendJson(res, 200, { ok: true, tilesetCount: m.tilesets.length });
     } catch (err) {
@@ -497,6 +551,14 @@ async function refresh() {
     for (const t of m.tilesets) {
       html += urlRow('local', t.localhost);
       for (const lan of t.lan) html += urlRow('LAN', lan);
+    }
+    if ((m.assets || []).length) {
+      html += '<div class="muted" style="margin-top:8px">Files (.ply / splat / point cloud)</div>';
+      for (const a of m.assets) {
+        html += '<div class="muted" style="margin-top:6px">' + esc(a.rel) + '</div>';
+        html += urlRow('local', a.localhost);
+        for (const lan of a.lan) html += urlRow('LAN', lan);
+      }
     }
     div.innerHTML = html;
     el.appendChild(div);

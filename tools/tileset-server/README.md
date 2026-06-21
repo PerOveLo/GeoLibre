@@ -47,6 +47,12 @@ Each detected `tileset.json` is listed with a **localhost** URL and one
 **LAN** URL per network interface, with **Copy** buttons. Tilesets nested up to
 three levels deep are found automatically.
 
+Standalone **files** are listed too — `.ply`, `.splat`, `.ksplat`, `.spz`,
+`.sog`, `.las`, `.laz`, `.glb` (up to two levels deep) — each with the same
+localhost/LAN URLs. So you can serve a single `.ply` without any `tileset.json`.
+For a Gaussian-splat `.ply`, paste its **localhost** URL into GeoLibre's
+**Add Data → Gaussian splats**.
+
 ## Point your viewer at it
 
 - **Cesium for Unreal** (on this or any office PC): add a **Cesium3DTileset**
