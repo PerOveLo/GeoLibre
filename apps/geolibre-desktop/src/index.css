@@ -2134,16 +2134,36 @@ html.dark .maplibregl-popup-anchor-right:has(.vector-control-popup) .maplibregl-
   font: inherit;
 }
 .geolibre-tileset-server-panel button {
-  padding: 5px 9px;
-  border-radius: 6px;
-  border: 1px solid hsl(var(--border, 214 32% 91%));
-  background: hsl(var(--secondary, 210 40% 96%));
-  color: inherit;
-  cursor: pointer;
+  /* The panel lives inside a .maplibregl-ctrl-group, whose button rules force
+     29px squares with clipped text — override them hard so panel buttons size
+     to their label and stay readable. */
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  width: auto !important;
+  height: auto !important;
+  min-width: 0 !important;
+  overflow: visible !important;
+  padding: 7px 11px !important;
+  border-radius: 6px !important;
+  border: 1px solid hsl(var(--border, 214 32% 91%)) !important;
+  background: hsl(var(--secondary, 210 40% 96%)) !important;
+  background-image: none !important;
+  color: hsl(var(--secondary-foreground, 222 47% 11%)) !important;
+  font: inherit !important;
+  font-size: 12px !important;
+  line-height: 1.2 !important;
   white-space: nowrap;
+  cursor: pointer;
+  box-shadow: none !important;
 }
 .geolibre-tileset-server-panel button:hover {
-  filter: brightness(0.97);
+  filter: brightness(1.1);
+}
+.geolibre-tileset-server-panel button.gts-primary {
+  background: hsl(var(--primary, 221 83% 53%)) !important;
+  color: hsl(var(--primary-foreground, 0 0% 100%)) !important;
+  border-color: transparent !important;
 }
 .geolibre-tileset-server-panel .gts-status {
   margin-top: 8px;

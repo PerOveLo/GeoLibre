@@ -383,6 +383,7 @@ class TilesetServerControl implements IControl {
         if (t.localhost) {
           const addBtn = document.createElement("button");
           addBtn.type = "button";
+          addBtn.className = shown ? "" : "gts-primary";
           addBtn.textContent = shown ? "Hide" : "Add to map";
           addBtn.onclick = () => {
             if (activeTilesets.has(t.localhost)) {
@@ -420,7 +421,7 @@ class TilesetServerControl implements IControl {
 
           const lanBtn = document.createElement("button");
           lanBtn.type = "button";
-          lanBtn.textContent = "Copy URL for Unreal";
+          lanBtn.textContent = "Copy Unreal URL";
           lanBtn.title = lanUrl;
           lanBtn.onclick = () => {
             void navigator.clipboard.writeText(lanUrl);
